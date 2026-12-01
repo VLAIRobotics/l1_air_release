@@ -6,7 +6,7 @@ hand:
     roll: 0
     pitch: 0
     yaw: 0
-  mass: 0.35
+  mass: 0.40
   inertia:
     xx: 0.0002473
     yy: 1.763e-05

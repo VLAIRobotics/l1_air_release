@@ -77,7 +77,7 @@ link4:
     roll: 0.0
     pitch: 0.0
     yaw: 0.0
-  mass: 0.48388085
+  mass: 0.50388085
   inertia:
     xx: 0.000623
     xy: -1.0e-06
@@ -111,7 +111,7 @@ link6:
     roll: 0.0
     pitch: 0.0
     yaw: 0.0
-  mass: 0.39169013
+  mass: 0.48169013
   inertia:
     xx: 0.000143
     xy: 1.0e-06
@@ -128,7 +128,7 @@ link7:
     roll: 0.0
     pitch: 0.0
     yaw: 0.0
-  mass: 0.42999880
+  mass: 0.48999880
   inertia:
     xx: 0.000639
     xy: 1.0e-06
