@@ -1,0 +1,152 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!--
+    L1 end-effector assembly copied from xarm_description from joint7 onward.
+    Side-specific joint7 and hand-mount transforms are passed verbatim.
+  -->
+  <xacro:macro name="l1_xarm_ee"
+      params="arm_prefix connected_to link7_mesh link7_color link7_inertial_xyz
+              joint7_rpy joint7_axis hand_mount_xyz hand_mount_rpy">
+    <xacro:property name="prefix" value="${'l1_' + arm_prefix}" />
+
+    <link name="${prefix}link7">
+      <visual name="${prefix}link7_visual">
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="package://l1_description/meshes/${link7_mesh}" scale="1 1 1" />
+        </geometry>
+        <material name="${prefix}link7_mat">
+          <color rgba="${link7_color}" />
+        </material>
+      </visual>
+      <collision name="${prefix}link7_collision">
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="package://l1_description/meshes/${link7_mesh}" scale="1 1 1" />
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="${link7_inertial_xyz}" rpy="0 0 0" />
+        <mass value="0.4299988" />
+        <inertia ixx="0.000639" ixy="1e-06" ixz="1e-06"
+                 iyy="0.000497" iyz="8.9e-05" izz="0.000342" />
+      </inertial>
+    </link>
+
+    <joint name="${prefix}joint7" type="revolute">
+      <origin rpy="${joint7_rpy}" xyz="0 0 0" />
+      <parent link="${connected_to}" />
+      <child link="${prefix}link7" />
+      <axis xyz="${joint7_axis}" />
+      <limit lower="-1.570796" upper="1.570796" effort="7" velocity="20.943946" />
+    </joint>
+
+    <link name="${prefix}hand">
+      <visual name="${prefix}hand_visual">
+        <origin xyz="-0.351 0.9845 1.317" rpy="0 2.1 0" />
+        <geometry>
+          <mesh filename="package://l1_description/meshes/l1_hand.STL" scale="1 1 1" />
+        </geometry>
+        <material name="${prefix}hand_mat">
+          <color rgba="0.450980392156863 0.450980392156863 0.450980392156863 1" />
+        </material>
+      </visual>
+      <collision name="${prefix}hand_collision">
+        <origin xyz="-0.351 0.9845 1.317" rpy="0 2.1 0" />
+        <geometry>
+          <mesh filename="package://l1_description/meshes/l1_hand.STL" scale="1 1 1" />
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="-0.0101834112935698 -0.0386265407060525 -0.0273054547771129" rpy="0 0 0" />
+        <mass value="0.252057008797343" />
+        <inertia ixx="0.000115876185624995" ixy="-1.22552374333664e-06"
+                 ixz="5.11064632453129e-05" iyy="0.000239208923867773"
+                 iyz="-2.61738240468778e-06" izz="0.000175726161135664" />
+      </inertial>
+    </link>
+
+    <joint name="${prefix}hand_joint" type="fixed">
+      <parent link="${prefix}link7" />
+      <child link="${prefix}hand" />
+      <origin xyz="${hand_mount_xyz}" rpy="${hand_mount_rpy}" />
+    </joint>
+
+    <link name="${prefix}hand_tcp" />
+    <joint name="${prefix}hand_tcp_joint" type="fixed">
+      <parent link="${prefix}hand" />
+      <child link="${prefix}hand_tcp" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+    </joint>
+
+    <link name="${prefix}right_finger">
+      <visual name="${prefix}right_finger_visual">
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="package://l1_description/meshes/l1_right_finger.STL" scale="1 1 1" />
+        </geometry>
+        <material name="${prefix}right_finger_mat">
+          <color rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+        </material>
+      </visual>
+      <collision name="${prefix}right_finger_collision">
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="package://l1_description/meshes/l1_right_finger.STL" scale="1 1 1" />
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="-0.0121864295912873 -0.00209422896754181 0.00877683850363846" rpy="0 0 0" />
+        <mass value="0.0376907551713677" />
+        <inertia ixx="1.9785280335241e-05" ixy="7.91968554971454e-08"
+                 ixz="2.61259317337527e-06" iyy="1.51540811785443e-05"
+                 iyz="-4.57104372198541e-07" izz="9.04390288117525e-06" />
+      </inertial>
+    </link>
+
+    <!-- q=0 closed, q=0.044 open, matching the original arm driver.
+         Preserve CAD poses by using q_old = 0.044 - q. -->
+    <joint name="${prefix}finger_joint1" type="prismatic">
+      <origin xyz="-0.0281179091713789 -0.0794997200643718 0.000122953344045478" rpy="-1.5708 -0.5236 3.1416" />
+      <parent link="${prefix}hand" />
+      <child link="${prefix}right_finger" />
+      <axis xyz="1 0 0" />
+      <limit lower="0" upper="0.044" effort="3" velocity="0.2" />
+    </joint>
+
+    <link name="${prefix}left_finger">
+      <visual name="${prefix}left_finger_visual">
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="package://l1_description/meshes/l1_left_finger.STL" scale="1 1 1" />
+        </geometry>
+        <material name="${prefix}left_finger_mat">
+          <color rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+        </material>
+      </visual>
+      <collision name="${prefix}left_finger_collision">
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="package://l1_description/meshes/l1_left_finger.STL" scale="1 1 1" />
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0.0121864021894377 -0.00515697299526089 0.00877760397456957" rpy="0 0 0" />
+        <mass value="0.0376911637393542" />
+        <inertia ixx="1.98335427429809e-05" ixy="5.59717749626073e-09"
+                 ixz="-2.61248978554457e-06" iyy="1.51546528973658e-05"
+                 iyz="4.66576348188822e-07" izz="9.09145633159127e-06" />
+      </inertial>
+    </link>
+
+    <joint name="${prefix}finger_joint2" type="prismatic">
+      <origin xyz="0.0227249091713789 -0.0795002799356282 -0.0289999533440455" rpy="-1.5708 -0.5236 3.1416" />
+      <parent link="${prefix}hand" />
+      <child link="${prefix}left_finger" />
+      <axis xyz="1 0 0" />
+      <limit lower="-0.044" upper="0" effort="3" velocity="0.2" />
+      <mimic joint="${prefix}finger_joint1" multiplier="-1" />
+    </joint>
+  </xacro:macro>
+</robot>

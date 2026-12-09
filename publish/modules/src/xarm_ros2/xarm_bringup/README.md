@@ -1,32 +1,17 @@
-# XArm Bringup
+# XArm 基础控制启动包
 
-This package provides launch files to bring up the XArm robot system.
-
-## Quick Start
-
-Launch the XArm with v1.0 configuration and fake hardware:
+客户统一从 `publish/modules` 使用启动脚本：
 
 ```bash
-ros2 launch xarm_bringup xarm.launch.py arm_type:=v10 hardware_type:=real
+bash src/xarm_ros2/start_xarm_ros2.sh mode:=single scene:=control hardware:=fake controller:=trajectory can_interface:=can0 single_side:=left rviz:=true
 ```
 
-## Launch Files
+双臂规划可视化：
 
-- `xarm.launch.py` - Single arm configuration
-- `xarm.bimanual.launch.py` - Dual arm configuration
+```bash
+bash src/xarm_ros2/start_xarm_ros2.sh mode:=bimanual scene:=moveit hardware:=fake controller:=trajectory
+```
 
-## Key Parameters
+`launch/xarm.launch.py`、`launch/xarm.bimanual.launch.py` 是统一入口内部使用的单臂/双臂基础控制实现。控制器参数在 `config/v10_controllers/`。不要与 MoveIt 完整入口重复启动。
 
-- `arm_type` - Arm type (default: v10)
-- `hardware_type` - Use real/mock/mujoco hardware (default: real)
-- `can_interface` - CAN interface to use (default: can0)
-- `robot_controller` - Controller type: `joint_trajectory_controller` or `forward_position_controller`
-
-## What Gets Launched
-
-- Robot state publisher
-- Controller manager with ros2_control
-- Joint state broadcaster
-- Robot controller (joint trajectory or forward position)
-- Gripper controller
-- RViz2 visualization
+完整参数、真机接线与排障见 [ROS 2 使用文档](../../../../../docs/用户使用文档/02_xarm_ros2使用文档.md)。

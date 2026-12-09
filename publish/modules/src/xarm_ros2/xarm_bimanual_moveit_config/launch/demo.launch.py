@@ -114,7 +114,37 @@ def robot_nodes_spawner(
         parameters=[robot_description_param, controllers_file_str],
     )
 
-    return [robot_state_pub_node, control_node]
+    moveit_config = MoveItConfigsBuilder(
+        "xarm", package_name="xarm_bimanual_moveit_config"
+    ).to_moveit_configs()
+
+    moveit_params = moveit_config.to_dict()
+    # Use exactly the same rendered dual-arm model as ros2_control and TF.
+    # Keep custom description arguments consistent across all four nodes.
+    moveit_params.update(robot_description_param)
+
+    run_move_group_node = Node(
+        package="moveit_ros_move_group",
+        executable="move_group",
+        output="screen",
+        parameters=[moveit_params],
+    )
+
+    rviz_cfg = os.path.join(
+        get_package_share_directory(
+            "xarm_bimanual_moveit_config"), "config", "moveit.rviz"
+    )
+
+    rviz_node = Node(
+        package="rviz2",
+        executable="rviz2",
+        name="rviz2",
+        output="log",
+        arguments=["-d", rviz_cfg],
+        parameters=[moveit_params],
+    )
+
+    return [robot_state_pub_node, control_node, run_move_group_node, rviz_node]
 
 
 def controller_spawner(context: LaunchContext, robot_controller):
@@ -220,33 +250,6 @@ def generate_launch_description():
         period=1.0, actions=[controller_spawner_func])
     delayed_gripper = TimerAction(period=1.0, actions=[gripper_spawner])
 
-    moveit_config = MoveItConfigsBuilder(
-        "xarm", package_name="xarm_bimanual_moveit_config"
-    ).to_moveit_configs()
-
-    moveit_params = moveit_config.to_dict()
-
-    run_move_group_node = Node(
-        package="moveit_ros_move_group",
-        executable="move_group",
-        output="screen",
-        parameters=[moveit_params],
-    )
-
-    rviz_cfg = os.path.join(
-        get_package_share_directory(
-            "xarm_bimanual_moveit_config"), "config", "moveit.rviz"
-    )
-
-    rviz_node = Node(
-        package="rviz2",
-        executable="rviz2",
-        name="rviz2",
-        output="log",
-        arguments=["-d", rviz_cfg],
-        parameters=[moveit_params],
-    )
-
     return LaunchDescription(
         declared_arguments
         + [
@@ -254,7 +257,5 @@ def generate_launch_description():
             delayed_jsb,
             delayed_arm_ctrl,
             delayed_gripper,
-            run_move_group_node,
-            rviz_node,
         ]
     )

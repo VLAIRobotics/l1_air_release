@@ -116,10 +116,13 @@ int main(int argc, char** argv) {
     // ===== 硬件 ID 映射（示例值，真机使用前必须改成实际配置）=====
     // motor_types: 0=DM4310  1=DM4340  2=DM6006  3=DM8006  4=DM8009
     constexpr int kArmCount = 7;
-    int      arm_motor_types[kArmCount] = {1, 1, 1, 1, 1, 1, 1};
+    int      arm_motor_types[kArmCount] = {
+        XARM_SDK_MOTOR_DM8009, XARM_SDK_MOTOR_DM8009,
+        XARM_SDK_MOTOR_DM4340, XARM_SDK_MOTOR_DM4340,
+        XARM_SDK_MOTOR_DM4310, XARM_SDK_MOTOR_DM4310, XARM_SDK_MOTOR_DM4310};
     uint32_t arm_send_ids[kArmCount]    = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07};
     uint32_t arm_recv_ids[kArmCount]    = {0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17};
-    constexpr int      kGripperMotorType = 1;    // DM4340
+    constexpr int      kGripperMotorType = XARM_SDK_MOTOR_DM4310;
     constexpr uint32_t kGripperSendId    = 0x08;
     constexpr uint32_t kGripperRecvId    = 0x18;
     // =============================================================

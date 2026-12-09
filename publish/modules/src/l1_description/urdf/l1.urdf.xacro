@@ -1,0 +1,958 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+     Commit Version: 1.6.0-1-g15f4949  Build Version: 1.6.7594.29634
+     For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="L1">
+  <xacro:include filename="ros2_control/l1.ros2_control.xacro" />
+  <xacro:include filename="ee/l1_xarm_ee.xacro" />
+
+  <xacro:arg name="ros2_control" default="false" />
+  <xacro:arg name="use_fake_hardware" default="true" />
+  <!-- This control entry visualizes the base; lift/wheels are not actuator channels. -->
+  <xacro:arg name="left_can_interface" default="can0" />
+  <xacro:arg name="right_can_interface" default="can1" />
+  <xacro:arg name="freeze_base" default="false" />
+  <xacro:property name="freeze_base" value="$(arg freeze_base)" />
+
+  <!-- Inertial-free mobile-base root for KDL and a future odom -> base transform. -->
+  <link name="l1_base_link" />
+  <joint name="l1_base_joint" type="fixed">
+    <parent link="l1_base_link" />
+    <child link="l1_chassis_link" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+  <link
+    name="l1_chassis_link">
+    <inertial>
+      <origin
+        xyz="-0.00842229811931904 -1.11777336846336 0.209415529382085"
+        rpy="0 0 0" />
+      <mass
+        value="74.0074817197768" />
+      <inertia
+        ixx="1.88715769692045"
+        ixy="0.000274798880748548"
+        ixz="0.000118739877657634"
+        iyy="1.77778044798463"
+        iyz="-0.00218607311818604"
+        izz="0.612796638333895" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_chassis_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.776470588235294 0.756862745098039 0.737254901960784 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_chassis_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <link
+    name="l1_body_link0">
+    <inertial>
+      <origin
+        xyz="0.00022810378361823 -0.175912677075825 -0.000231370808224884"
+        rpy="0 0 0" />
+      <mass
+        value="7.30902710704301" />
+      <inertia
+        ixx="0.172308858117296"
+        ixy="-1.67781620468935E-08"
+        ixz="-4.76429127601825E-08"
+        iyy="0.00975832054837481"
+        iyz="2.18793580462481E-05"
+        izz="0.172439597898843" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_body_link0.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_body_link0.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="l1_lift_joint"
+    type="${'fixed' if freeze_base else 'prismatic'}">
+    <origin
+      xyz="-0.0086342 -1.0917 0.68768"
+      rpy="1.5708 0 -3.1416" />
+    <parent
+      link="l1_chassis_link" />
+    <child
+      link="l1_body_link0" />
+    <axis
+      xyz="0 1 0" />
+    <limit
+      lower="0"
+      upper="0.5"
+      effort="20"
+      velocity="0.2" />
+  </joint>
+  <link
+    name="l1_left_link1">
+    <inertial>
+      <origin
+        xyz="-0.0034743508926649 -3.08425849019356E-05 0.0555439176628494"
+        rpy="0 0 0" />
+      <mass
+        value="0.474194481965846" />
+      <inertia
+        ixx="0.000537407556484272"
+        ixy="-3.26403218638515E-07"
+        ixz="6.48097973495539E-06"
+        iyy="0.000372183874964645"
+        iyz="2.3110007821921E-07"
+        izz="0.000382039153045591" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_left_link1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.450980392156863 0.450980392156863 0.450980392156863 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_left_link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="l1_left_joint1"
+    type="revolute">
+    <origin
+      xyz="0.0915000000000016 0.198999999999998 0.00318391618195046"
+      rpy="0 1.5707963267949 0" />
+    <parent
+      link="l1_body_link0" />
+    <child
+      link="l1_left_link1" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.49"
+      upper="1.4"
+      effort="20"
+      velocity="0.2" />
+  </joint>
+  <link
+    name="l1_left_link2">
+    <inertial>
+      <origin
+        xyz="-0.0682239859009572 -2.81699800827595E-05 0.00734691338801174"
+        rpy="0 0 0" />
+      <mass
+        value="0.227616891353108" />
+      <inertia
+        ixx="0.000109457759744176"
+        ixy="-1.63720931738285E-07"
+        ixz="-4.41785005732754E-06"
+        iyy="0.000116773583638539"
+        iyz="-3.90351013778224E-07"
+        izz="0.00014897252996007" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_left_link2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_left_link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="l1_left_joint2"
+    type="revolute">
+    <origin
+      xyz="0 0 0.0610000000000108"
+      rpy="1.5707963267949 0 1.5707963267949" />
+    <parent
+      link="l1_left_link1" />
+    <child
+      link="l1_left_link2" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-3.3161255787892263"
+      upper="0.17453292519943295"
+      effort="20"
+      velocity="0.2" />
+  </joint>
+  <link
+    name="l1_left_link3">
+    <inertial>
+      <origin
+        xyz="0.000531461153970819 0.00350196030398142 0.18155872597518"
+        rpy="0 0 0" />
+      <mass
+        value="0.265537006980861" />
+      <inertia
+        ixx="0.000252826925949269"
+        ixy="-3.59075941661856E-08"
+        ixz="2.73183327688613E-07"
+        iyy="0.000297908125134276"
+        iyz="-2.46074709030164E-05"
+        izz="0.000139347615627371" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_left_link3.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_left_link3.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="l1_left_joint3"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="1.5707963267949 0 -1.5707963267949" />
+    <parent
+      link="l1_left_link2" />
+    <child
+      link="l1_left_link3" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-1.57"
+      upper="1.57"
+      effort="9"
+      velocity="0.2" />
+  </joint>
+  <link
+    name="l1_left_link4">
+    <inertial>
+      <origin
+        xyz="-0.00148733295439585 -0.0667308850369197 -0.000743318610692489"
+        rpy="0 0 0" />
+      <mass
+        value="0.179524451335701" />
+      <inertia
+        ixx="0.000117727161833591"
+        ixy="4.32952674911742E-06"
+        ixz="-8.49526457297663E-07"
+        iyy="7.82215360348389E-05"
+        iyz="-2.67768599976468E-07"
+        izz="0.000101665656299492" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_left_link4.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_left_link4.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="l1_left_joint4"
+    type="revolute">
+    <origin
+      xyz="0 0 0.21999999999999"
+      rpy="-1.5707963267949 0 -1.5707963267949" />
+    <parent
+      link="l1_left_link3" />
+    <child
+      link="l1_left_link4" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-0.139626340160"
+      upper="2.44"
+      effort="9"
+      velocity="0.2" />
+  </joint>
+  <link
+    name="l1_left_link5">
+    <inertial>
+      <origin
+        xyz="0.000351809910215578 -0.00198866454466451 -0.00279532140669891"
+        rpy="0 0 0" />
+      <mass
+        value="0.189953617214058" />
+      <inertia
+        ixx="0.000129642693182105"
+        ixy="-7.03441696968697E-07"
+        ixz="3.50218742019285E-06"
+        iyy="8.84570067431626E-05"
+        iyz="-1.12667894090905E-07"
+        izz="0.000139059437670519" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_left_link5.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_left_link5.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="l1_left_joint5"
+    type="revolute">
+    <origin
+      xyz="0 -0.137504250834549 -4.99999999669654E-05"
+      rpy="0 1.5707963267949 0" />
+    <parent
+      link="l1_left_link4" />
+    <child
+      link="l1_left_link5" />
+    <axis
+      xyz="0 -1 0" />
+    <limit
+      lower="-1.57"
+      upper="1.57"
+      effort="3"
+      velocity="0.2" />
+  </joint>
+  <link
+    name="l1_left_link6">
+    <inertial>
+      <origin
+        xyz="-0.000331628144684848 9.35780075278503E-05 -0.000620329233057326"
+        rpy="0 0 0" />
+      <mass
+        value="0.122163630542859" />
+      <inertia
+        ixx="5.09629214650131E-05"
+        ixy="9.10042011365705E-09"
+        ixz="2.85622852870178E-07"
+        iyy="4.36710147132547E-05"
+        iyz="-3.64804755497865E-14"
+        izz="4.318199118932E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_left_link6.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.450980392156863 0.450980392156863 0.450980392156863 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_left_link6.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="l1_left_joint6"
+    type="revolute">
+    <origin
+      xyz="0 -0.0749999999999848 0"
+      rpy="3.14159265358979 0 3.14159265358979" />
+    <parent
+      link="l1_left_link5" />
+    <child
+      link="l1_left_link6" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-0.79"
+      upper="0.79"
+      effort="3"
+      velocity="0.2" />
+  </joint>
+  <xacro:l1_xarm_ee
+    arm_prefix="left_"
+    connected_to="l1_left_link6"
+    link7_mesh="l1_left_link7.STL"
+    link7_color="0.894117647058823 0.894117647058823 0.894117647058823 1"
+    link7_inertial_xyz="-0.088352458138247 0.000197082020099826 -0.00243221874746991"
+    joint7_rpy="1.57079632679489 0 1.5707963267949"
+    joint7_axis="0 0 -0.999999999994001"
+    hand_mount_xyz="-0.0495 0.007 -0.007"
+    hand_mount_rpy="0 -2.111592 -1.5707963267949" />
+  <link
+    name="l1_right_link1">
+    <inertial>
+      <origin
+        xyz="-3.10267369586503E-05 0.00347425578182481 -0.0555440104819376"
+        rpy="0 0 0" />
+      <mass
+        value="0.474192355923309" />
+      <inertia
+        ixx="0.000372186736049722"
+        ixy="3.25623880950668E-07"
+        ixz="-2.20325775824207E-07"
+        iyy="0.000537402870261474"
+        iyz="6.48056424620628E-06"
+        izz="0.000382031363847156" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_right_link1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_right_link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="l1_right_joint1"
+    type="revolute">
+    <origin
+      xyz="-0.0915 0.199 0.0031839"
+      rpy="1.5708 0 1.5708" />
+    <parent
+      link="l1_body_link0" />
+    <child
+      link="l1_right_link1" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-1.4"
+      upper="3.49"
+      effort="20"
+      velocity="0.2" />
+  </joint>
+  <link
+    name="l1_right_link2">
+    <inertial>
+      <origin
+        xyz="0.0682240101497809 2.82652240825021E-05 -0.00734698899471886"
+        rpy="0 0 0" />
+      <mass
+        value="0.227617386442388" />
+      <inertia
+        ixx="0.000109465402483622"
+        ixy="-1.56287890056286E-07"
+        ixz="-4.41805565297482E-06"
+        iyy="0.000116768987705957"
+        iyz="-3.898073609454E-07"
+        izz="0.000148975590406505" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_right_link2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_right_link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="l1_right_joint2"
+    type="revolute">
+    <origin
+      xyz="0 0 -0.0610000000000007"
+      rpy="1.57079632679489 0 3.14159265358979" />
+    <parent
+      link="l1_right_link1" />
+    <child
+      link="l1_right_link2" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-0.17453292519943295"
+      upper="3.3161255787892263"
+      effort="20"
+      velocity="0.2" />
+  </joint>
+  <link
+    name="l1_right_link3">
+    <inertial>
+      <origin
+        xyz="0.000306350488666868 0.00352039407470173 0.181454492925817"
+        rpy="0 0 0" />
+      <mass
+        value="0.265538004332447" />
+      <inertia
+        ixx="0.000252835672708598"
+        ixy="3.39021492656134E-08"
+        ixz="-2.73112908302188E-07"
+        iyy="0.000297915148403342"
+        iyz="-2.46097837188259E-05"
+        izz="0.000139350694866028" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_right_link3.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_right_link3.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="l1_right_joint3"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="-1.57079632679489 0 -1.57079632679489" />
+    <parent
+      link="l1_right_link2" />
+    <child
+      link="l1_right_link3" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-1.57"
+      upper="1.57"
+      effort="9"
+      velocity="0.2" />
+  </joint>
+  <link
+    name="l1_right_link4">
+    <inertial>
+      <origin
+        xyz="-0.00144444977284564 -0.0678377659716576 -0.000342670716190957"
+        rpy="0 0 0" />
+      <mass
+        value="0.17158020577304" />
+      <inertia
+        ixx="0.000104644715152218"
+        ixy="3.5879136313115E-06"
+        ixz="-3.46877465479358E-07"
+        iyy="7.62820388603544E-05"
+        iyz="-2.67652384781566E-06"
+        izz="8.78719850496721E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_right_link4.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_right_link4.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="l1_right_joint4"
+    type="revolute">
+    <origin
+      xyz="0 0 0.220000000000001"
+      rpy="-1.5707963267949 0 -1.5707963267949" />
+    <parent
+      link="l1_right_link3" />
+    <child
+      link="l1_right_link4" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-0.139626340160"
+      upper="2.44"
+      effort="9"
+      velocity="0.2" />
+  </joint>
+  <link
+    name="l1_right_link5">
+    <inertial>
+      <origin
+        xyz="-0.000350838378151835 -0.00279556070423159 0.00198889144043701"
+        rpy="0 0 0" />
+      <mass
+        value="0.189956490737327" />
+      <inertia
+        ixx="0.000129646323547985"
+        ixy="-3.50134646133961E-06"
+        ixz="-7.0519585416384E-07"
+        iyy="0.000139070284896505"
+        iyz="1.13120898884327E-07"
+        izz="8.84624326278911E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_right_link5.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_right_link5.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="l1_right_joint5"
+    type="revolute">
+    <origin
+      xyz="0 -0.137504250834536 4.9999999967909E-05"
+      rpy="1.5707963267949 1.5707963267949 0" />
+    <parent
+      link="l1_right_link4" />
+    <child
+      link="l1_right_link5" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-1.57"
+      upper="1.57"
+      effort="3"
+      velocity="0.2" />
+  </joint>
+  <link
+    name="l1_right_link6">
+    <inertial>
+      <origin
+        xyz="0.000331627446369082 9.35779059703656E-05 -0.000620328727228614"
+        rpy="0 0 0" />
+      <mass
+        value="0.122163626205448" />
+      <inertia
+        ixx="5.09629204400786E-05"
+        ixy="-9.10042616545449E-09"
+        ixz="-2.85622870622128E-07"
+        iyy="4.36710136712624E-05"
+        iyz="-2.27606818836471E-13"
+        izz="4.31819911754173E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_right_link6.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_right_link6.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="l1_right_joint6"
+    type="revolute">
+    <origin
+      xyz="0 0 0.0749999999999856"
+      rpy="-1.57079632679489 0 3.14159265358979" />
+    <parent
+      link="l1_right_link5" />
+    <child
+      link="l1_right_link6" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-0.79"
+      upper="0.79"
+      effort="3"
+      velocity="0.2" />
+  </joint>
+  <xacro:l1_xarm_ee
+    arm_prefix="right_"
+    connected_to="l1_right_link6"
+    link7_mesh="l1_right_link7.STL"
+    link7_color="0.96078431372549 0.96078431372549 0.964705882352941 1"
+    link7_inertial_xyz="-0.0883519562079363 -0.000197082320406938 -0.00243238360115439"
+    joint7_rpy="-1.5707963267949 0 1.5707963267949"
+    joint7_axis="0 0 -0.999999999994001"
+    hand_mount_xyz="-0.0495 -0.007 0.007"
+    hand_mount_rpy="0 1.03 -1.5707963267949" />
+  <link
+    name="l1_left_wheel_link">
+    <inertial>
+      <origin
+        xyz="-0.000108586799290267 -4.87890977618477E-17 -0.032250405549185"
+        rpy="0 0 0" />
+      <mass
+        value="0.578468976921363" />
+      <inertia
+        ixx="0.00061373404910684"
+        ixy="-1.65952625051539E-09"
+        ixz="1.15148387547168E-06"
+        iyy="0.000613724225499701"
+        iyz="5.58760913117879E-12"
+        izz="0.000955722220921242" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_left_wheel_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_left_wheel_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="l1_left_wheel_joint"
+    type="${'fixed' if freeze_base else 'revolute'}">
+    <origin
+      xyz="-0.15363 -1.0912 0.0013157"
+      rpy="1.5708 0 1.5708" />
+    <parent
+      link="l1_chassis_link" />
+    <child
+      link="l1_left_wheel_link" />
+    <axis
+      xyz="-0.003367 0 -0.99999" />
+    <limit
+      lower="0"
+      upper="360"
+      effort="20"
+      velocity="0.2" />
+  </joint>
+  <link
+    name="l1_right_wheel_link">
+    <inertial>
+      <origin
+        xyz="0.000108586799290711 5.55111512312578E-17 0.032250405549185"
+        rpy="0 0 0" />
+      <mass
+        value="0.578468976921362" />
+      <inertia
+        ixx="0.000613734216332018"
+        ixy="1.31592028668825E-09"
+        ixz="1.1514833124262E-06"
+        iyy="0.000613724058272628"
+        iyz="-4.4306900945955E-12"
+        izz="0.000955722220923138" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_right_wheel_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://l1_description/meshes/l1_right_wheel_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="l1_right_wheel_joint"
+    type="${'fixed' if freeze_base else 'revolute'}">
+    <origin
+      xyz="0.13636 -1.0902 0.0013157"
+      rpy="1.5708 0 1.5708" />
+    <parent
+      link="l1_chassis_link" />
+    <child
+      link="l1_right_wheel_link" />
+    <axis
+      xyz="0.003367 0 0.99999" />
+    <limit
+      lower="0"
+      upper="360"
+      effort="20"
+      velocity="0.2" />
+  </joint>
+
+  <xacro:if value="$(arg ros2_control)">
+    <xacro:l1_ros2_control use_fake_hardware="$(arg use_fake_hardware)" freeze_base="${freeze_base}" left_can_interface="$(arg left_can_interface)" right_can_interface="$(arg right_can_interface)" />
+  </xacro:if>
+</robot>

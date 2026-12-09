@@ -4,13 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>XArm 控制面板</title>
-    <script
-      src="https://unpkg.com/vue@3/dist/vue.global.js"
-      onerror="
-        this.onerror = null;
-        this.src =
-          'https://cdnjs.cloudflare.com/ajax/libs/vue/3.5.13/vue.global.js';
-      "></script>
+    <script src="/static/vue.global.prod.js"></script>
     <script src="/static/socket.io.min.js"></script>
     <style>
       :root {
@@ -226,6 +220,7 @@
 
       .hero-panel-wrap {
         display: flex;
+        flex-direction: column;
         align-items: stretch;
         gap: 10px;
         min-width: 0;
@@ -1304,6 +1299,9 @@
               decoding="async" />
           </div>
           <div class="hero-panel-wrap">
+            <div id="robot-preview-panel" style="position: relative; z-index: 1; min-width: 0">
+              <div id="robot-preview-root"></div>
+            </div>
             <div class="hero-panel">
               <div class="hero-panel-top">
                 <span class="hero-panel-title">系统概览</span>
@@ -1443,9 +1441,9 @@
                       {{ iface.is_up ? '✓' : '✗' }} {{ iface.name }}
                     </strong>
                     <span
-                      :style="{ 
-                                        fontSize: '0.8em', 
-                                        padding: '2px 8px', 
+                      :style="{
+                                        fontSize: '0.8em',
+                                        padding: '2px 8px',
                                         borderRadius: '12px',
                                         background: iface.is_up ? '#d1fae5' : '#fee2e2',
                                         color: iface.is_up ? '#065f46' : '#991b1b',
@@ -1476,40 +1474,29 @@
               <select v-model="teleop.armSide">
                 <option value="right_arm">右臂 (Right Arm)</option>
                 <option value="left_arm">左臂 (Left Arm)</option>
+                <option value="dual_arm">双臂 (Dual Arm)</option>
               </select>
             </div>
 
-            <div class="form-group">
-              <label>主臂 CAN 接口</label>
-              <div style="display: flex; gap: 8px; align-items: center">
-                <select v-model="teleop.leaderCan" style="flex: 1; min-height: 48px">
-                  <option v-if="canInterfaces.length === 0" value="can0">can0</option>
-                  <option v-for="iface in canInterfaces" :key="iface.name" :value="iface.name">
-                    {{ iface.name }} {{ iface.is_up ? '(UP)' : '(DOWN)' }}
-                  </option>
+            <div v-for="side in teleopVisibleSides" :key="side">
+              <div class="form-group">
+                <label>{{ side === 'left_arm' ? '左臂' : '右臂' }}主臂 CAN 接口</label>
+                <select v-model="teleopArms[side].leaderCan" :disabled="processes['teleop_' + side]?.running || processes['teleop_' + side]?.pending || teleopBusy">
+                  <option v-if="canInterfaces.length === 0" :value="teleopArms[side].leaderCan">{{ teleopArms[side].leaderCan }}</option>
+                  <option v-for="iface in canInterfaces" :key="iface.name" :value="iface.name">{{ iface.name }} {{ iface.is_up ? '(UP)' : '(DOWN)' }}</option>
                 </select>
-                <button class="btn btn-warning" style="white-space: nowrap; padding: 10px 14px" @click="setZero(teleop.leaderCan)">
-                  <svg class="icon"><use href="#i-refresh"></use></svg>
-                  <span class="btn-label">零点</span>
-                </button>
+                <button class="btn btn-warning" @click="setZero(teleopArms[side].leaderCan)">主臂设置零点</button>
+              </div>
+              <div class="form-group">
+                <label>{{ side === 'left_arm' ? '左臂' : '右臂' }}从臂 CAN 接口</label>
+                <select v-model="teleopArms[side].followerCan" :disabled="processes['teleop_' + side]?.running || processes['teleop_' + side]?.pending || teleopBusy">
+                  <option v-if="canInterfaces.length === 0" :value="teleopArms[side].followerCan">{{ teleopArms[side].followerCan }}</option>
+                  <option v-for="iface in canInterfaces" :key="iface.name" :value="iface.name">{{ iface.name }} {{ iface.is_up ? '(UP)' : '(DOWN)' }}</option>
+                </select>
+                <button class="btn btn-warning" @click="setZero(teleopArms[side].followerCan)">从臂设置零点</button>
               </div>
             </div>
-
-            <div class="form-group">
-              <label>从臂 CAN 接口</label>
-              <div style="display: flex; gap: 8px; align-items: center">
-                <select v-model="teleop.followerCan" style="flex: 1; min-height: 48px">
-                  <option v-if="canInterfaces.length === 0" value="can1">can1</option>
-                  <option v-for="iface in canInterfaces" :key="iface.name" :value="iface.name">
-                    {{ iface.name }} {{ iface.is_up ? '(UP)' : '(DOWN)' }}
-                  </option>
-                </select>
-                <button class="btn btn-warning" style="white-space: nowrap; padding: 10px 14px" @click="setZero(teleop.followerCan)">
-                  <svg class="icon"><use href="#i-refresh"></use></svg>
-                  <span class="btn-label">零点</span>
-                </button>
-              </div>
-            </div>
+            <p aria-live="polite">左臂：{{ processes.teleop_left_arm?.pending ? '状态待确认' : (processes.teleop_left_arm?.running ? '运行中' : '未运行') }}；右臂：{{ processes.teleop_right_arm?.pending ? '状态待确认' : (processes.teleop_right_arm?.running ? '运行中' : '未运行') }}</p>
 
             <div class="form-group checkbox-group">
               <input type="checkbox" id="use-ros2" v-model="teleop.useRos2" />
@@ -1520,7 +1507,7 @@
               <button
                 class="btn btn-success"
                 @click="startTeleop"
-                :disabled="isTeleopRunning">
+                :disabled="teleopBusy || isTeleopSelectionComplete">
                 <svg class="icon">
                   <use href="#i-play"></use>
                 </svg>
@@ -1529,7 +1516,7 @@
               <button
                 class="btn btn-danger"
                 @click="stopTeleop"
-                :disabled="!isTeleopRunning">
+                :disabled="teleopBusy || !isTeleopRunning">
                 <svg class="icon">
                   <use href="#i-stop"></use>
                 </svg>
@@ -1709,30 +1696,31 @@
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px;">
               <div class="form-group" style="margin-bottom: 0">
                 <label>数据集名称</label>
-                <input v-model="record.repoId" placeholder="xarm_dataset" />
+                <input v-model="record.repoId" :placeholder="`local/l1_${record.armSide}_arm`" />
               </div>
               <div class="form-group" style="margin-bottom: 0">
                 <label>保存路径</label>
-                <input v-model="record.root" placeholder="~/lerobot_datasets" />
+                <input v-model="record.root" placeholder="留空自动生成持久数据目录" />
               </div>
               <div class="form-group" style="margin-bottom: 0">
                 <label>机械臂</label>
-                <select v-model="record.armSide">
-                  <option value="right_arm">右臂 (Right Arm)</option>
-                  <option value="left_arm">左臂 (Left Arm)</option>
+                <select v-model="record.armSide" :disabled="isSaveBusy">
+                  <option value="right">右臂 (Right Arm)</option>
+                  <option value="left">左臂 (Left Arm)</option>
+                  <option value="dual_arm">双臂 (Dual Arm)</option>
                 </select>
               </div>
               <div class="form-group" style="margin-bottom: 0">
                 <label>任务名称</label>
-                <input v-model="record.task" placeholder="pick and place" />
+                <input v-model="record.task" placeholder="留空使用默认任务名称" />
               </div>
               <div class="form-group" style="margin-bottom: 0">
-                <label>录制片段数</label>
-                <input type="number" v-model.number="record.numEpisodes" min="1" />
+                <label>采集帧率 (FPS)</label>
+                <input type="number" v-model.number="record.fps" min="1" max="120" />
               </div>
               <div class="form-group checkbox-group" style="margin-bottom: 0; align-self: end; padding-bottom: 12px;">
                 <input type="checkbox" id="use-wrist" v-model="record.useWristCamera" />
-                <label for="use-wrist">使用手腕相机</label>
+                <label for="use-wrist">{{ record.armSide === "dual_arm" ? "使用左右腕部相机（含胸部共3路）" : "使用所选侧腕部相机（含胸部共2路）" }}</label>
               </div>
             </div>
 
@@ -1749,7 +1737,7 @@
               <button
                 class="btn btn-danger"
                 @click="stopRecording"
-                :disabled="!isRecording">
+                :disabled="!isRecording || isSaveBusy">
                 <svg class="icon">
                   <use href="#i-stop"></use>
                 </svg>
@@ -1757,41 +1745,75 @@
               </button>
             </div>
 
+            <details style="margin: 12px 0">
+              <summary>采集性能设置（启动录制进程前配置）</summary>
+              <label>图像可靠性
+                <select v-model="record.imageQos" :disabled="isRecording">
+                  <option value="auto">自动匹配发布端（推荐）</option>
+                  <option value="reliable">Reliable：可靠传输</option>
+                  <option value="best_effort">Best Effort：允许丢帧</option>
+                </select>
+              </label>
+              <label>图片写入线程 <input type="number" min="1" max="16" v-model.number="record.imageWriterThreads" :placeholder="record.armSide === 'dual_arm' && record.useWristCamera ? '自动：6' : '自动：4'" :disabled="isRecording" /></label>
+              <label>视频编码线程 <input type="number" min="1" max="16" v-model.number="record.encoderThreads" :disabled="isRecording" /></label>
+              <label>视频格式
+                <select v-model="record.vcodec" :disabled="isRecording">
+                  <option value="libsvtav1">AV1（默认）</option>
+                  <option value="h264">H.264</option>
+                </select>
+              </label>
+              <p>这些设置仅影响采集接收和文件处理，不改变机械臂控制频率。仅在数据集消费端支持时更换视频格式。</p>
+            </details>
             <!-- Episode控制 -->
             <div v-if="isRecording" class="episode-panel">
-              <h3>Episode 控制</h3>
+              <h3>Episode 控制（不驱动机械臂）</h3>
+              <div style="margin: 8px 0; line-height: 1.7" role="status" aria-live="polite">
+                <template v-if="recordingStatus.stats?.age_s <= 3">
+                  有效帧率：{{ recordingStatus.stats.effective_fps }} FPS ·
+                  累计采集：{{ recordingStatus.stats.frames }} 帧 · 跳过：{{ recordingStatus.stats.skipped }} 帧
+                  · 待写图片：{{ recordingStatus.stats.writer_pending ?? "保存中" }}
+                  · 磁盘剩余：{{ recordingStatus.stats.free_disk_gb ?? "—" }} GiB
+                  <div v-if="recordingStatus.stats.missing?.length">等待输入：{{ recordingStatus.stats.missing.join('、') }}</div>
+                </template>
+                <div v-else>等待采集状态；启动进程不代表输入数据已就绪。</div>
+                <div v-if="recordingStatus.job">
+                  保存状态：{{ recordingStatus.job.message }} · 已耗时 {{ recordingStatus.job.elapsed_s }} 秒
+                </div>
+                <div v-if="isSaveBusy">正在后台保存，完成前不能开始、丢弃或停止进程，请勿重复点击。</div>
+                <div v-if="recordingStatus.stats?.save_failed">保存失败，请保留数据目录，检查日志后重新启动录制进程。</div>
+              </div>
               <div class="button-row button-row-fluid">
                 <button
                   class="btn btn-success"
                   @click="controlRecording('r')"
-                  :disabled="episodeControlBusy">
+                  :disabled="episodeControlBusy || isSaveBusy">
                   <svg class="icon">
                     <use href="#i-play"></use>
                   </svg>
-                  <span class="btn-label">开始 Episode</span>
+                  <span class="btn-label">开始 / 暂停 Episode</span>
                 </button>
                 <button
                   class="btn btn-warning"
-                  @click="controlRecording('h')"
-                  :disabled="episodeControlBusy">
+                  @click="controlRecording('d')"
+                  :disabled="episodeControlBusy || isSaveBusy">
                   <svg class="icon">
                     <use
-                      :href="episodeControlBusy ? '#i-refresh' : '#i-home'"></use>
+                      :href="episodeControlBusy ? '#i-refresh' : '#i-stop'"></use>
                   </svg>
                   <span class="btn-label">
-                    {{ episodeControlBusy ? '处理中...' : '回到初始位置' }}
+                    {{ episodeControlBusy ? '处理中...' : '丢弃未保存内容' }}
                   </span>
                 </button>
                 <button
                   class="btn btn-info"
                   @click="controlRecording('s')"
-                  :disabled="episodeControlBusy">
+                  :disabled="episodeControlBusy || isSaveBusy">
                   <svg class="icon">
                     <use
                       :href="episodeControlBusy ? '#i-refresh' : '#i-save'"></use>
                   </svg>
                   <span class="btn-label">
-                    {{ episodeControlBusy ? '保存中...' : '保存 Episode' }}
+                    {{ episodeControlBusy ? '处理中...' : '保存 Episode' }}
                   </span>
                 </button>
               </div>
@@ -1800,7 +1822,7 @@
                   <use href="#i-alert"></use>
                 </svg>
                 <span
-                  >提示：先点击"开始Episode"开始录制，完成后点击"保存Episode"停止并保存数据</span
+                  >提示：先开始 Episode，再保存；“停止录制进程”会丢弃尚未保存的内容。保存结果以 Recorder 日志和数据目录为准。</span
                 >
               </p>
             </div>
@@ -1809,7 +1831,7 @@
 
               <div class="capture-preview-panel">
             <div class="multi-camera-preview">
-              <div class="multi-camera-preview-title">相机预览</div>
+              <div class="multi-camera-preview-title">相机预览 <template v-if="uiCapabilities.managed_cameras"><button class="btn btn-secondary" @click="startCameraPreview">开始 / 重连预览</button><button class="btn btn-secondary" @click="clearCameraPreview">关闭画面</button></template></div>
               <div class="multi-camera-preview-grid">
                 <div class="multi-camera-preview-cell multi-camera-preview-cell-chest">
                   <img
@@ -1887,18 +1909,25 @@
               // 遥操作配置
               teleop: {
                 armSide: "right_arm",
-                leaderCan: "can0",
-                followerCan: "can1",
                 useRos2: true,
               },
+              teleopArms: {
+                right_arm: { leaderCan: "can0", followerCan: "can1" },
+                left_arm: { leaderCan: "can2", followerCan: "can3" },
+              },
+              teleopBusy: false,
 
               // 数据采集配置
               record: {
-                repoId: "xarm_dataset",
-                root: "~/lerobot_datasets",
-                armSide: "right_arm",
-                task: "pick and place",
-                numEpisodes: 50,
+                repoId: "",
+                root: "",
+                armSide: "right",
+                task: "",
+                fps: 30,
+                imageQos: "auto",
+                imageWriterThreads: null,
+                encoderThreads: 2,
+                vcodec: "libsvtav1",
                 useWristCamera: false,
               },
 
@@ -1909,6 +1938,7 @@
                 serialLeft: "",
                 serialRight: "",
               },
+              uiCapabilities: {managed_cameras: false, recording: false},
               cameraPreview: {
                 cam_chest: "",
                 cam_wrist_left: "",
@@ -1928,11 +1958,20 @@
               activeModule: "control",
               alertMessage: "",
               alertType: "success",
+              recordingStatus: {},
+              statusRequestBusy: false,
+              lastSaveNotice: "",
               episodeControlBusy: false, // Episode控制是否正在处理中
             };
           },
 
           computed: {
+            isSaveBusy() {
+              return ["queued", "saving"].includes(this.recordingStatus.job?.state);
+            },
+            previewRecordingActive() {
+              return Object.entries(this.processes).some(([name, state]) => name.startsWith("recorder_") && state.running);
+            },
             chestCameras() {
               return this.detectedCameras.filter((cam) =>
                 /D435/i.test(cam.name),
@@ -1943,13 +1982,18 @@
                 /D405/i.test(cam.name),
               );
             },
+            teleopVisibleSides() {
+              return this.teleop.armSide === "dual_arm" ? ["left_arm", "right_arm"] : [this.teleop.armSide];
+            },
             isTeleopRunning() {
-              const key = `teleop_${this.teleop.armSide}`;
-              return this.processes[key]?.running || false;
+              return this.teleopVisibleSides.some(side => this.processes[`teleop_${side}`]?.running || this.processes[`teleop_${side}`]?.pending);
+            },
+            isTeleopSelectionComplete() {
+              return this.teleopVisibleSides.every(side => this.processes[`teleop_${side}`]?.running);
             },
 
             isRecording() {
-              const key = `recorder_${this.record.armSide}`;
+              const key = `recorder_${this.record.armSide}_arm`;
               return this.processes[key]?.running || false;
             },
 
@@ -1962,13 +2006,13 @@
             },
 
             runningProcessCount() {
-              return Object.values(this.processes).filter(
-                (status) => status.running,
+              return Object.entries(this.processes).filter(
+                ([name, status]) => name !== "teleop_dual_arm" && status.running,
               ).length;
             },
 
             processCount() {
-              return Object.keys(this.processes).length;
+              return Object.keys(this.processes).filter(name => name !== "teleop_dual_arm").length;
             },
 
             canInterfacesUp() {
@@ -1977,6 +2021,15 @@
           },
 
           watch: {
+            previewRecordingActive(active) {
+              window.xarmRecordingActive = active;
+              document.dispatchEvent(new CustomEvent("xarm-recording-load", {detail: {active}}));
+              if (active) this.clearCameraPreview();
+            },
+            "record.armSide"() {
+              this.recordingStatus = {};
+              this.refreshRecordingStatus();
+            },
             "camera.serialLeft"(value) {
               if (value && value === this.camera.serialRight) {
                 this.camera.serialLeft = "";
@@ -1994,15 +2047,49 @@
 
           mounted() {
             this.initWebSocket();
+            this.loadProductCapabilities();
             this.refreshStatus();
 
             // 定期刷新状态
-            setInterval(() => {
+            this._statusTimer = setInterval(() => {
               this.refreshStatus();
-            }, 3000);
+              this.refreshRecordingStatus();
+            }, 2000);
+            this._visibilityHandler = () => { if (document.hidden) this.clearCameraPreview(); };
+            document.addEventListener("visibilitychange", this._visibilityHandler);
           },
 
+          beforeUnmount() {
+            clearInterval(this._statusTimer);
+            clearTimeout(this._logTimer);
+            document.removeEventListener("visibilitychange", this._visibilityHandler);
+            this.socket?.disconnect();
+          },
           methods: {
+            async refreshRecordingStatus() {
+              if (!this.uiCapabilities.recording || this.statusRequestBusy) return;
+              this.statusRequestBusy = true;
+              const side = this.record.armSide;
+              try {
+                const response = await fetch(`/api/record/status?arm_side=${side}`);
+                const result = await response.json();
+                if (side !== this.record.armSide || !result.success) return;
+                this.recordingStatus = result;
+                const job = result.job;
+                if (job && ["completed", "failed"].includes(job.state) && this.lastSaveNotice !== job.request_id) {
+                  this.lastSaveNotice = job.request_id;
+                  this.addLog("recorder", job.state === "completed" ? "stdout" : "stderr", job.message);
+                  this.showAlert(job.message, job.state === "completed" ? "success" : "error");
+                }
+              } catch (error) {
+                // Keep an unfinished job locked on a transient network error.
+              } finally { this.statusRequestBusy = false; }
+            },
+            async loadProductCapabilities() {
+              const result = await this.apiCall("/api/product/capabilities");
+              if (result) this.uiCapabilities = result;
+            },
+
             getMultiCameraPlaceholder(role) {
               const serialMap = {
                 chest: this.camera.serialChest,
@@ -2067,7 +2154,7 @@
             addLog(process, type, message) {
               // 清理ANSI颜色代码（含ESC前缀）
               // 注意：用 RegExp 构造器避免 Jinja2 误解双方括号为模板变量
-              message = message.replace(
+              message = String(message ?? "").replace(
                 new RegExp("\\x1b\\[" + "[0-9;]*m|\\[0m|\\[3[1-7]m", "g"),
                 "",
               );
@@ -2158,18 +2245,18 @@
                 type = "stdout";
               }
 
-              this.logs.push({ process, type, message });
-              if (this.logs.length > 100) {
-                this.logs.shift();
-              }
-
-              // 自动滚动到底部
-              this.$nextTick(() => {
-                if (this.$refs.logConsole) {
-                  this.$refs.logConsole.scrollTop =
-                    this.$refs.logConsole.scrollHeight;
-                }
-              });
+              this._logQueue ||= [];
+              this._logQueue.push({ process, type, message });
+              if (this._logQueue.length > 100) this._logQueue.shift();
+              if (this._logTimer) return;
+              this._logTimer = setTimeout(() => {
+                this._logTimer = null;
+                const batch = this._logQueue.splice(0);
+                this.logs = [...this.logs, ...batch].slice(-100);
+                if (!document.hidden) this.$nextTick(() => {
+                  if (this.$refs.logConsole) this.$refs.logConsole.scrollTop = this.$refs.logConsole.scrollHeight;
+                });
+              }, 250);
             },
 
             showAlert(message, type = "success") {
@@ -2219,6 +2306,13 @@
               const result = await this.apiCall("/api/process/status");
               if (result) {
                 this.processes = result;
+                for (const side of ["left_arm", "right_arm"]) {
+                  const config = result[`teleop_${side}`]?.config;
+                  if (result[`teleop_${side}`]?.running && config) {
+                    this.teleopArms[side].leaderCan = config.leader_can;
+                    this.teleopArms[side].followerCan = config.follower_can;
+                  }
+                }
                 if (this.isCameraStarting) {
                   const cameraStatus = result.camera_node;
                   if (!cameraStatus || cameraStatus.running !== undefined) {
@@ -2229,56 +2323,81 @@
             },
 
             async startTeleop() {
-              await this.apiCall("/api/teleop/start", "POST", {
-                arm_side: this.teleop.armSide,
-                leader_can: this.teleop.leaderCan,
-                follower_can: this.teleop.followerCan,
-                use_ros2: this.teleop.useRos2,
-              });
+              this.teleopBusy = true;
+              try {
+                const body = { arm_side: this.teleop.armSide, use_ros2: this.teleop.useRos2 };
+                if (this.teleop.armSide === "dual_arm") {
+                  Object.assign(body, {
+                    left_leader_can: this.teleopArms.left_arm.leaderCan,
+                    left_follower_can: this.teleopArms.left_arm.followerCan,
+                    right_leader_can: this.teleopArms.right_arm.leaderCan,
+                    right_follower_can: this.teleopArms.right_arm.followerCan,
+                  });
+                } else {
+                  body.leader_can = this.teleopArms[this.teleop.armSide].leaderCan;
+                  body.follower_can = this.teleopArms[this.teleop.armSide].followerCan;
+                }
+                await this.apiCall("/api/teleop/start", "POST", body);
+              } finally {
+                await this.refreshStatus();
+                this.teleopBusy = false;
+              }
             },
 
             async stopTeleop() {
-              await this.apiCall("/api/teleop/stop", "POST", {
-                arm_side: this.teleop.armSide,
-              });
+              this.teleopBusy = true;
+              try {
+                await this.apiCall("/api/teleop/stop", "POST", { arm_side: this.teleop.armSide });
+              } finally {
+                await this.refreshStatus();
+                this.teleopBusy = false;
+              }
             },
 
             async startRecording() {
-              await this.apiCall("/api/record/start", "POST", this.record);
+              await this.apiCall("/api/record/start", "POST", {
+                repo_id: this.record.repoId,
+                root: this.record.root,
+                arm_side: this.record.armSide,
+                task: this.record.task,
+                fps: this.record.fps,
+                use_wrist_camera: this.record.useWristCamera,
+                image_qos: this.record.imageQos,
+                image_writer_threads: this.record.imageWriterThreads || (this.record.armSide === "dual_arm" && this.record.useWristCamera ? 6 : 4),
+                encoder_threads: this.record.encoderThreads,
+                vcodec: this.record.vcodec,
+              });
             },
 
             async stopRecording() {
+              if (!window.confirm("停止进程会丢弃未保存的 Episode。确定停止吗？")) return;
               await this.apiCall("/api/record/stop", "POST", {
                 arm_side: this.record.armSide,
               });
             },
 
             async controlRecording(command) {
+              if (this.isSaveBusy || this.episodeControlBusy) return;
               const commandDesc = {
-                r: "开始录制Episode",
-                h: "机器人回到初始位置",
-                s: "保存Episode（不回零）",
-                n: "保存Episode并回到初始位置",
+                r: "开始/暂停 Episode",
+                s: "保存 Episode",
+                d: "丢弃未保存内容",
               };
 
               const commandIcon = {
                 r: "[RUN]",
-                h: "[HOME]",
                 s: "[SAVE]",
-                n: "[SAVE]",
+                d: "[DISCARD]",
               };
 
               const processingMsg = {
                 r: "正在切换录制状态...",
-                h: "正在回到初始位置，请稍候...",
-                s: "正在保存Episode，请稍候...",
-                n: "正在保存Episode并回到初始位置，请稍候...",
+                s: "已发送保存命令，等待 Recorder 日志确认...",
+                d: "正在丢弃未保存内容...",
               };
 
-              // 设置忙碌状态（特别是对于耗时的操作）
-              if (command === "n" || command === "h" || command === "s") {
-                this.episodeControlBusy = true;
-              }
+              if (command === "d" && !window.confirm("确定丢弃当前未保存的 Episode 吗？")) return;
+              this.episodeControlBusy = true;
 
               const data = {
                 arm_side: this.record.armSide,
@@ -2298,23 +2417,20 @@
                   "POST",
                   data,
                 );
+                if (command === "s" && result.pending && result.request_id) {
+                  this.recordingStatus = {...this.recordingStatus, job: {
+                    request_id: result.request_id, state: "queued", elapsed_s: 0, message: result.message,
+                  }};
+                }
                 if (result.success) {
-                  this.addLog("recorder", "stdout", `✓ ${result.message}`);
-
-                  // 对于保存操作，额外提示
-                  if (command === "n") {
-                    this.addLog(
-                      "recorder",
-                      "stdout",
-                      "提示: 等待机器人回到初始位置后，可以开始下一个 Episode",
-                    );
-                  }
+                  this.addLog("recorder", "stdout", result.message || "操作已确认");
                 } else {
                   this.addLog("recorder", "stderr", `✗ ${result.message}`);
                 }
               } finally {
                 // 清除忙碌状态
                 this.episodeControlBusy = false;
+                await this.refreshRecordingStatus();
               }
             },
 
@@ -2406,8 +2522,9 @@
               if (this.camera.serialChest) cameraNames.push("cam_chest");
               if (this.camera.serialLeft) cameraNames.push("cam_wrist_left");
               if (this.camera.serialRight) cameraNames.push("cam_wrist_right");
+              if (!this.uiCapabilities.managed_cameras) return;
               if (cameraNames.length === 0) {
-                return;
+                cameraNames.push("cam_chest", "cam_wrist_left", "cam_wrist_right");
               }
 
               const result = await this.apiCall("/api/camera/preview/start", "POST", {
@@ -2511,5 +2628,6 @@
         }).mount("#app");
       }
     </script>
+    <script type="module" src="/static/robot-preview/viewer.js"></script>
   </body>
 </html>

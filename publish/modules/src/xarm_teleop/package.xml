@@ -21,7 +21,7 @@
   <depend>eigen</depend>
   <depend>yaml-cpp</depend>
   <depend>urdfdom</depend>
-  <depend>orocos_kdl</depend>
+  <depend>liborocos-kdl-dev</depend>
   <depend>kdl_parser</depend>
 
   <export>

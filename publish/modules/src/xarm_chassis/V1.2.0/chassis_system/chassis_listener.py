@@ -135,10 +135,12 @@ class JoystickToCan(Node):
 
 
 
+        # data[2] 的立柱方向与 CAN 值定义相反：1=下降，-1=上升。
+        # CAN 值：0=静止，1=下降，2=上升。
         if self.updown_data == 1:
-            updown = 2
-        elif self.updown_data == -1:
             updown = 1
+        elif self.updown_data == -1:
+            updown = 2
         else:
             updown = 0
         print(f"Joystick: x={x:.2f}, y={y:.2f}, down={self.updown_data} → vx={vx}, vy={vy}, vw={vw}, updown={updown}")

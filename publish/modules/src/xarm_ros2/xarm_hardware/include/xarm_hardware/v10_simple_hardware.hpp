@@ -15,6 +15,7 @@
 #pragma once
 
 #include <chrono>
+#include <array>
 #include <memory>
 #include <string>
 #include <vector>
@@ -35,6 +36,8 @@
 
 namespace xarm_hardware {
 
+struct UrdfPositionLimits { double lower; double upper; };
+
 /**
  * @brief Simplified XArm V10 Hardware Interface
  *
@@ -46,6 +49,14 @@ class XArm_v10HW : public hardware_interface::SystemInterface {
  public:
   XArm_v10HW();
     ~XArm_v10HW() override;
+
+    hardware_interface::return_type prepare_command_mode_switch(
+      const std::vector<std::string>& start_interfaces,
+      const std::vector<std::string>& stop_interfaces) override;
+
+  hardware_interface::return_type perform_command_mode_switch(
+      const std::vector<std::string>& start_interfaces,
+      const std::vector<std::string>& stop_interfaces) override;
 
   TEMPLATES__ROS2_CONTROL__VISIBILITY_PUBLIC
   hardware_interface::CallbackReturn on_init(
@@ -83,6 +94,7 @@ class XArm_v10HW : public hardware_interface::SystemInterface {
   // V10 default configuration
   static constexpr size_t ARM_DOF = 7;
   static constexpr bool ENABLE_GRIPPER = true;
+  std::vector<std::string> control_modes_;
 
   // Default motor configuration for V10
   const std::vector<int> DEFAULT_MOTOR_TYPES = {
@@ -119,29 +131,13 @@ class XArm_v10HW : public hardware_interface::SystemInterface {
   const double GRIPPER_DEFAULT_KP = 5.0;
   const double GRIPPER_DEFAULT_KD = 0.1;
 
-  // Joint position limits (rad) - from URDF/mechanical limits
-  const std::vector<double> JOINT_LOWER_LIMITS = {
-      -1.3,   // joint1
-      -1.7,   // joint2
-      -1.5,   // joint3
-      0.0,    // joint4
-      -1.5,   // joint5
-      -0.7,   // joint6
-      -1.5    // joint7
-  };
-  const std::vector<double> JOINT_UPPER_LIMITS = {
-      3.4,    // joint1
-      1.7,    // joint2
-      1.5,    // joint3
-      2.4,    // joint4
-      1.5,    // joint5
-      0.7,    // joint6
-      1.5     // joint7
-  };
+  // Arm position protection is loaded from the active URDF before SDK initialization.
+  std::array<UrdfPositionLimits, ARM_DOF> position_limits_{};
 
   // Configuration
   std::string can_interface_;
   std::string arm_prefix_;
+  std::string robot_prefix_{"xarm_"};
   bool hand_;
   bool can_fd_;
 
@@ -162,9 +158,15 @@ class XArm_v10HW : public hardware_interface::SystemInterface {
   // Gravity compensation
   KDL::Chain arm_chain_;
   std::unique_ptr<KDL::ChainDynParam> gravity_solver_;
+  // Preallocated control-loop buffers; no per-cycle vector/KDL allocation.
+  std::array<xarm_sdk_joint_state_t, ARM_DOF> arm_feedback_{};
+  std::array<xarm_sdk_mit_param_t, ARM_DOF> arm_commands_{};
+  KDL::JntArray gravity_q_{ARM_DOF};
+  KDL::JntArray gravity_torques_{ARM_DOF};
+  // 等待本轮查询回复的固定窗口（微秒）；0 可恢复旧的非阻塞读取。
+  int feedback_wait_us_{2500};
 
   // Helper methods
-  void return_to_zero();
   bool parse_config(const hardware_interface::HardwareInfo& info);
   void generate_joint_names();
 

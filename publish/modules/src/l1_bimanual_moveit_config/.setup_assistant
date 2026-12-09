@@ -1,0 +1,7 @@
+moveit_setup_assistant_config:
+  urdf:
+    package: l1_description
+    relative_path: urdf/l1.urdf.xacro
+    xacro_args: ros2_control:=true use_fake_hardware:=true
+  srdf:
+    relative_path: config/l1.srdf

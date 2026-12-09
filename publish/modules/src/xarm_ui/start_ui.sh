@@ -30,7 +30,7 @@ echo ""
 echo -e "${BLUE}📦 检查依赖包...${NC}"
 if [ -f "requirements.txt" ]; then
     echo "正在检查/安装依赖..."
-    pip3 install -q -r requirements.txt
+    python3 -m pip install -q -r requirements.txt
     if [ $? -eq 0 ]; then
         echo -e "${GREEN}✓ 依赖包已就绪${NC}"
     else
@@ -48,7 +48,7 @@ echo -e "${BLUE}🤖 检查ROS2环境...${NC}"
 if [ -z "$ROS_DISTRO" ]; then
     echo -e "${RED}⚠️  警告: 未检测到ROS2环境变量${NC}"
     echo "请先执行: source /opt/ros/humble/setup.bash"
-    echo "以及: source ~/Documents/vlai/x_series/x_air/install/setup.bash"
+    echo "以及从 SDK 根目录执行: source ./publish/modules/install/setup.bash"
     echo ""
     echo "是否继续启动 Web UI? (y/n)"
     read -r response
@@ -60,24 +60,33 @@ else
 fi
 echo ""
 
-# 检查端口占用
-echo -e "${BLUE}🔍 检查端口5000...${NC}"
-if lsof -Pi :5000 -sTCP:LISTEN -t >/dev/null 2>&1; then
-    echo -e "${RED}❌ 端口5000已被占用${NC}"
-    echo "占用进程信息:"
-    lsof -i :5000
-    echo ""
-    echo "是否要杀死占用进程? (y/n)"
-    read -r response
-    if [[ "$response" =~ ^[Yy]$ ]]; then
-        kill -9 $(lsof -t -i:5000)
-        echo -e "${GREEN}✓ 已清理端口${NC}"
-    else
-        exit 1
-    fi
-else
-    echo -e "${GREEN}✓ 端口5000可用${NC}"
+# 与后端使用相同的监听配置；不依赖 lsof，也不终止其他程序。
+export XARM_UI_HOST="${XARM_UI_HOST:-0.0.0.0}"
+export XARM_UI_PORT="${XARM_UI_PORT:-5000}"
+echo -e "${BLUE}🔍 检查端口${XARM_UI_PORT}...${NC}"
+if ! python3 - <<'PYPORT'
+import os
+import socket
+import sys
+host = os.environ["XARM_UI_HOST"]
+try:
+    port = int(os.environ["XARM_UI_PORT"])
+    if not 1 <= port <= 65535:
+        raise ValueError("端口必须在 1–65535 之间")
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind((host, port))
+except (OSError, ValueError) as exc:
+    print(f"无法监听 {host}:{os.environ['XARM_UI_PORT']}: {exc}", file=sys.stderr)
+    sys.exit(1)
+PYPORT
+then
+    echo -e "${RED}❌ 监听地址不可用${NC}"
+    echo "查看占用进程: ss -ltnp"
+    echo "换用其他端口: XARM_UI_PORT=5001 bash start_ui.sh"
+    exit 1
 fi
+echo -e "${GREEN}✓ 端口${XARM_UI_PORT}可用${NC}"
 echo ""
 
 # 显示项目信息
@@ -85,7 +94,7 @@ echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━�
 echo -e "${GREEN}📁 项目信息${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo "工作目录: $SCRIPT_DIR"
-echo "访问地址: http://localhost:5000"
+echo "访问地址: http://localhost:${XARM_UI_PORT}"
 echo "日志级别: INFO"
 echo ""
 
@@ -99,9 +108,12 @@ echo ""
 
 # 启动Python应用
 python3 app.py
+server_status=$?
 
 # 清理
 echo ""
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo -e "${GREEN}👋 服务器已停止${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+
+exit "$server_status"

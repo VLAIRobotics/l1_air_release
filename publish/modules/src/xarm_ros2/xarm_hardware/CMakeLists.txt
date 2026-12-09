@@ -119,4 +119,24 @@ ament_export_dependencies(
   rclcpp
 )
 
+if(BUILD_TESTING)
+  enable_testing()
+  add_executable(command_mode_switch_test test/command_mode_switch_test.cpp)
+  target_include_directories(command_mode_switch_test PRIVATE include)
+  add_test(NAME command_mode_switch_test COMMAND command_mode_switch_test)
+  set_tests_properties(command_mode_switch_test PROPERTIES TIMEOUT 15)
+  foreach(test_name IN ITEMS feedback_timing_test startup_hold_test l1_routing_test urdf_position_limits_test)
+    add_executable(${test_name} test/${test_name}.cpp)
+    target_include_directories(${test_name} PRIVATE include ${XARM_SDK_INCLUDE_DIR})
+    target_link_libraries(${test_name} ${PROJECT_NAME})
+    ament_target_dependencies(${test_name} hardware_interface rclcpp rclcpp_lifecycle kdl_parser)
+    # Interpose SDK calls with test stubs; no CAN socket or motor access.
+    set_target_properties(${test_name} PROPERTIES ENABLE_EXPORTS ON)
+    if(NOT test_name STREQUAL "l1_routing_test" AND NOT test_name STREQUAL "urdf_position_limits_test")
+      add_test(NAME ${test_name} COMMAND ${test_name})
+      set_tests_properties(${test_name} PROPERTIES TIMEOUT 15)
+    endif()
+  endforeach()
+endif()
+
 ament_package()

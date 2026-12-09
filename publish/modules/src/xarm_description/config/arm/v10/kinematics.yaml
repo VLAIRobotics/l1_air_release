@@ -61,11 +61,12 @@ joint6:
 #     pitch: 0
 #     yaw: 0
 
+# Align the Y rotation axis with the mesh disk center (CAD Z = 554.52 mm).
 joint7:
   kinematic:
     x: -0.0375
     y: 0.0
-    z: 0.0
+    z: -0.00398
     roll: 0
     pitch: 0
     yaw: 0

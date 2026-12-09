@@ -122,6 +122,7 @@
                 ee_inertials="${xacro.load_yaml('$(find xarm_description)/config/hand/xarm_hand/inertials.yaml')}"
                 rpy_ee="$(arg rpy_ee)"
                 xyz_ee="$(arg xyz_ee)"
+                parent_frame_z_offset="${-kinematics['joint7']['kinematic']['z']}"
                 tcp_xyz="$(arg tcp_xyz)"
                 tcp_rpy="$(arg tcp_rpy)"
                 description_pkg="$(arg description_pkg)"
@@ -135,6 +136,7 @@
                 ee_inertials="${xacro.load_yaml('$(find xarm_description)/config/hand/xarm_hand/inertials.yaml')}"
                 rpy_ee="$(arg rpy_ee)"
                 xyz_ee="$(arg xyz_ee)"
+                parent_frame_z_offset="${-kinematics['joint7']['kinematic']['z']}"
                 tcp_xyz="$(arg tcp_xyz)"
                 tcp_rpy="$(arg tcp_rpy)"
                 description_pkg="$(arg description_pkg)"
@@ -144,7 +146,16 @@
 
     <xacro:if value="${not bimanual}">
 
-        <link name="world" />
+        <!-- Preserve the mounting transform without body or pedestal geometry. -->
+        <link name="xarm_body_link0" />
+        <xacro:unless value="${not body_connected_to}">
+          <link name="${body_connected_to}" />
+          <joint name="xarm_body_${body_connected_to}_joint" type="fixed">
+            <parent link="${body_connected_to}" />
+            <child link="xarm_body_link0" />
+            <origin xyz="${xyz}" rpy="${rpy}" />
+          </joint>
+        </xacro:unless>
 
         <!-- Single-arm mounts exactly like whichever bimanual arm it
              physically corresponds to (same connected_to/xyz/rpy/reflect
@@ -162,7 +173,7 @@
         kinematics_link="${kinematics_link}"
         kinematics_offset="${kinematics_offset}"
         inertials="${inertials}"
-        connected_to="world"
+        connected_to="xarm_body_link0"
         reflect_override="${'1' if single_side == 'right' else '-1'}"
         />
 
@@ -195,6 +206,7 @@
             ee_inertials="${xacro.load_yaml('$(find xarm_description)/config/hand/xarm_hand/inertials.yaml')}"
             rpy_ee="$(arg rpy_ee)"
             xyz_ee="$(arg xyz_ee)"
+            parent_frame_z_offset="${-kinematics['joint7']['kinematic']['z'] if connection == 'xarm_link7' else 0}"
             tcp_xyz="$(arg tcp_xyz)"
             tcp_rpy="$(arg tcp_rpy)"
             description_pkg="$(arg description_pkg)"/>

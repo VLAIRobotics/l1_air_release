@@ -1,5 +1,8 @@
 # xarm_ui
 
+> 版本范围：Air 提供基础 CAN/遥操/监控 UI；多相机管理、相机预览操作和机械臂数据采集仅 Pro/Max。
+> 预览重连按钮按实际模块能力显示，Air 不新增相机功能。
+
 基于 Flask + Vue.js 的 XArm 机械臂 Web 控制面板，提供 CAN 接口管理、遥操作控制、相机管理、数据采集等功能。
 
 ## 环境要求
@@ -9,52 +12,56 @@
 - `can-utils`（`cansend`、`ip` 命令）
 - Intel RealSense SDK（可选，用于相机功能）
 
-## 安装
+## 安装与启动
 
-### 1. 安装 Python 依赖
+以下项目路径均相对于 **SDK 根目录**（包含 `publish/` 和 `docs/` 的目录）。
+首次使用请先完成整体编译。从 SDK 根目录执行（ROS2、colcon 和 rosdep 需已安装，rosdep 需已初始化）：
 
 ```bash
-cd src/xarm_ui
-pip3 install -r requirements.txt
+# 首次部署：安装遥操作预编译库所需的 yaml-cpp 0.8
+bash ./scripts/install_yaml_cpp_08.sh
+source /opt/ros/humble/setup.bash
+cd ./publish/modules
+export XARM_SDK_ROOT="$(cd ../xarm_can/package && pwd)"
+rosdep install --from-paths src --ignore-src -r -y --rosdistro humble
+colcon build --cmake-args -DBUILD_TESTING=OFF
+source ./install/setup.bash
+cd ../..
 ```
 
-依赖包：
-- `flask >= 3.0.0`
-- `flask-cors >= 4.0.0`
-- `flask-socketio >= 5.3.0`
-- `python-socketio >= 5.11.0`
-
-### 2. 配置 ROS2 环境
+也可用 `colcon build` 编译，包括默认测试构建。确认无失败包后继续。
+以后启动时无需重复编译，先激活已安装 SDK 依赖的 Python 环境，再在 SDK 根目录执行：
 
 ```bash
 source /opt/ros/humble/setup.bash
-source <工作区路径>/install/setup.bash  # 例如 ~/x_air/install/setup.bash
-```
-
-### 3. 配置 CAN 接口
-
-首次使用前需要配置 CAN 硬件接口（需要 sudo 权限）：
-
-```bash
-sudo src/xarm_can/setup/setup_can_interfaces.sh
-```
-
-或在 Web UI 中点击"配置 CAN 接口"按钮。
-
-## 启动
-
-```bash
-cd src/xarm_ui
+source ./publish/modules/install/setup.bash
+python3 -m pip install -r ./publish/modules/src/xarm_ui/requirements.txt
+python3 -c 'import flask, flask_socketio; print("UI 依赖正常")'
+cd ./publish/modules/src/xarm_ui
 bash start_ui.sh
 ```
 
-启动后访问：**http://localhost:5000**
+ROS2 若安装在其他位置，请相应调整 ROS2 环境脚本位置。
+Pro/Max 使用相机前应执行 `ros2 pkg prefix multi_realsense`。若提示 `Package not found`，
+请先按完整使用文档第 4.1 节完成整体编译并加载环境；Air 无需执行相机包检查。Python 依赖检查通过不能代替 ROS2 包检查。
+启动后在浏览器访问 [http://localhost:5000](http://localhost:5000)。
+从其他电脑访问时，使用运行 UI 的电脑 IP。
 
-脚本会自动：
-1. 检查 Python 环境
-2. 安装/更新依赖
-3. 检查 ROS2 环境变量
-4. 检查端口占用（如已占用可选择自动释放）
+端口被占用时，在 UI 目录执行 `XARM_UI_PORT=5001 bash start_ui.sh`，
+并访问 [http://localhost:5001](http://localhost:5001)。按 `Ctrl+C` 关闭 UI。
+
+使用相机预览前，在已加载运行环境的终端检查：
+
+```bash
+python3 -c 'import rclpy, sensor_msgs, numpy, cv2; print("相机预览依赖正常")'
+```
+
+仅查看相机画面无需配置 CAN。使用机械臂前，可点击“配置 CAN 接口”，
+或从 **SDK 根目录**执行：
+
+```bash
+sudo bash ./publish/xarm_can/package/libexec/setup_can_interfaces.sh
+```
 
 ## 功能说明
 
@@ -73,14 +80,16 @@ bash start_ui.sh
 ### 相机管理
 
 - 检测已连接的 Intel RealSense 相机
-- 启动 / 停止相机节点（支持单相机和双相机模式）
+- 在“数据采集”页面检查相机，按胸部 D435、左腕 / 右腕 D405 分配序列号并启动
+- 自动显示 RGB 预览；刷新后点击“开始 / 重连预览”，无需开始录制
+- “关闭画面”仅关闭当前浏览器画面；“停止相机”停止相机节点
 
 ### 数据采集
 
 - 配置数据集名称、任务描述、采集帧率等参数
 - 启动 / 停止录制
 - 支持 episode 控制（保存 / 重录）
-- 基于 [LeRobot](https://github.com/huggingface/lerobot) 0.3.3+
+- 使用对应产品采集模块要求的 LeRobot 版本；以该模块依赖与已验证环境为准
 
 ### ROS 系统监控
 
@@ -125,3 +134,9 @@ xarm_ui/
 └── templates/
     └── index-v1.html   # Vue.js 前端页面
 ```
+
+
+## 完整操作说明
+
+启动、相机配置、实时预览和无画面排查步骤见
+[《XArm UI 使用文档》](../../../../docs/用户使用文档/06_xarm_ui使用文档.md)。

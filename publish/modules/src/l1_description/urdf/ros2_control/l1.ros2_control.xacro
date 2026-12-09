@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- The base is display-only. Only the original two arm interfaces are controlled. -->
+  <xacro:macro name="l1_ros2_control" params="use_fake_hardware:=true freeze_base:=false left_can_interface:=can0 right_can_interface:=can1">
+    <xacro:macro name="l1_arm_interface" params="side can_interface">
+      <ros2_control name="l1_${side}hardware_interface" type="system">
+        <hardware>
+          <xacro:if value="${use_fake_hardware}"><plugin>fake_components/GenericSystem</plugin></xacro:if>
+          <xacro:unless value="${use_fake_hardware}">
+            <plugin>xarm_hardware/XArm_v10HW</plugin>
+            <param name="robot_prefix">l1_</param>
+            <param name="arm_prefix">${side}</param>
+            <param name="can_interface">${can_interface}</param>
+            <param name="hand">true</param>
+            <param name="can_fd">true</param>
+          </xacro:unless>
+        </hardware>
+        <xacro:macro name="l1_arm_joint" params="suffix">
+          <joint name="l1_${side}${suffix}">
+            <command_interface name="position"/>
+            <xacro:unless value="${use_fake_hardware}">
+              <command_interface name="velocity"/><command_interface name="effort"/>
+            </xacro:unless>
+            <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
+            <state_interface name="velocity"/><state_interface name="effort"/>
+          </joint>
+        </xacro:macro>
+        <xacro:l1_arm_joint suffix="joint1"/><xacro:l1_arm_joint suffix="joint2"/>
+        <xacro:l1_arm_joint suffix="joint3"/><xacro:l1_arm_joint suffix="joint4"/>
+        <xacro:l1_arm_joint suffix="joint5"/><xacro:l1_arm_joint suffix="joint6"/>
+        <xacro:l1_arm_joint suffix="joint7"/><xacro:l1_arm_joint suffix="finger_joint1"/>
+      </ros2_control>
+    </xacro:macro>
+    <xacro:l1_arm_interface side="left_" can_interface="${left_can_interface}"/>
+    <xacro:l1_arm_interface side="right_" can_interface="${right_can_interface}"/>
+  </xacro:macro>
+</robot>

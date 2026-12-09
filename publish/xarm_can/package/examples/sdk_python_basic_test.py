@@ -169,10 +169,10 @@ def main():
     # ===== 硬件 ID 映射（示例值，真机使用前必须改成实际配置）=====
     # motor_types: 0=DM4310  1=DM4340  2=DM6006  3=DM8006  4=DM8009
     arm_count    = 7
-    arm_types    = (c_int    * arm_count)(1, 1, 1, 1, 1, 1, 1)
+    arm_types    = (c_int    * arm_count)(4, 4, 1, 1, 0, 0, 0)
     arm_send_ids = (c_uint32 * arm_count)(0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07)
     arm_recv_ids = (c_uint32 * arm_count)(0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17)
-    gripper_motor_type = 1      # DM4340
+    gripper_motor_type = 0      # DM4310
     gripper_send_id    = 0x08
     gripper_recv_id    = 0x18
     # ============================================================

@@ -153,17 +153,17 @@ int xarm_sdk_init_arm_motors(
 |------|------|
 | `XARM_SDK_MOTOR_DM4310` | 达妙 DM4310 系列 |
 | `XARM_SDK_MOTOR_DM4340` | 达妙 DM4340 系列 |
-| `XARM_SDK_MOTOR_DM8009` | 达妙 DM8009 系列（夹爪常用）|
+| `XARM_SDK_MOTOR_DM8009` | 达妙 DM8009 系列 |
 
 **send_id 与 recv_id 的关系：** 通常 `recv_id = send_id + 0x10`。例如关节 1 的 `send_id=0x01`，则 `recv_id=0x11`。但必须以实际硬件配置为准，不要假设。
 
 **示例：**
 ```cpp
-// 7 个关节的 ID 配置示例（以实际硬件为准）
+// V10 7 个关节的 ID 配置示例（以实际硬件为准）
 int motor_types[7] = {
-    XARM_SDK_MOTOR_DM4310, XARM_SDK_MOTOR_DM4310,
-    XARM_SDK_MOTOR_DM4310, XARM_SDK_MOTOR_DM4310,
+    XARM_SDK_MOTOR_DM8009, XARM_SDK_MOTOR_DM8009,
     XARM_SDK_MOTOR_DM4340, XARM_SDK_MOTOR_DM4340,
+    XARM_SDK_MOTOR_DM4310, XARM_SDK_MOTOR_DM4310,
     XARM_SDK_MOTOR_DM4310
 };
 int send_ids[7] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07};
@@ -185,7 +185,7 @@ int xarm_sdk_init_gripper_motor(
 
 **参数与 `init_arm_motors` 类似，但只针对单个夹爪电机。** 典型配置：
 ```cpp
-xarm_sdk_init_gripper_motor(h, XARM_SDK_MOTOR_DM8009, 0x08, 0x18);
+xarm_sdk_init_gripper_motor(h, XARM_SDK_MOTOR_DM4310, 0x08, 0x18);
 ```
 
 ---
@@ -486,3 +486,19 @@ ln -sf libxarm_can_sdk.so libxarm_can_sdk.so.1
 ```
 
 ---
+
+## CAN Python 扩展安装
+
+`libxarm_can_sdk.so` 的 C ABI 与 Python `import xarm_can` 是两种接口。
+需要后者（例如 Max 直接部署入口）时，从 SDK 根目录、在目标 CPython 3.10 环境执行：
+
+```bash
+bash ./scripts/install_can_python.sh
+python3 -I -c 'import xarm_can; print(xarm_can.__file__); print(xarm_can.XArm)'
+```
+
+支持 Linux x86_64 和 aarch64，安装时自动选择当前架构的二进制，生成普通 pip 包，
+不依赖开发机 editable 路径。Python 3.11 等不能加载 CPython 3.10 扩展。
+安装与导入不会打开 CAN 或使能电机。必须使用完整 SDK Release 附件，不能只下载 Source code.zip。
+x86_64 已做干净环境安装与接口检查；ARM64 制品沿用原 SDK，需在对应设备独立验收。
+详情见 `publish/xarm_can/python/README.md`。
