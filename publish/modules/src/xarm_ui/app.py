@@ -1238,7 +1238,7 @@ def start_recording():
         'xarm-ui-recorder', str(ros_setup), str(workspace_setup),
         str(python), '-B', '-u', str(recorder_script),
         '--arm-side', arm_side, '--repo-id', repo_id, '--root', str(root_path),
-        '--fps', str(fps), '--task', task,
+        '--fps', str(fps), '--task', task, '--state-source', 'teleop',
     ]
     image_qos = data.get('image_qos', 'auto')
     if image_qos not in ('auto', 'reliable', 'best_effort'):
